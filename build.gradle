@@ -1,7 +1,7 @@
 plugins {
-    id 'fabric-loom' version '1.10-SNAPSHOT'
+    id 'fabric-loom' version '1.14-SNAPSHOT'
     id 'maven-publish'
-    id "me.modmuss50.mod-publish-plugin" version "0.8.4"
+    id "me.modmuss50.mod-publish-plugin" version "1.1.0"
 }
 
 version = "${project.mod_version}+${project.minecraft_version}"
@@ -16,8 +16,8 @@ repositories {
         url 'https://maven.nucleoid.xyz'
     }
     maven {
-        name 'Configuration'
-        url 'https://api.repsy.io/mvn/toma/public/'
+        name = "FzzyMaven"
+        url = "https://maven.fzzyhmstrs.me/"
     }
     maven {
         name = "Terraformers"
@@ -38,13 +38,11 @@ dependencies {
     }
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
-    // Fabric API. This is technically optional, but you probably want it anyway.
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-
     // https://github.com/NucleoidMC/Server-Translations
     modImplementation include("xyz.nucleoid:server-translations-api:${project.server_translations_version}")
-    // https://github.com/Toma1O6/Configuration
-    modImplementation "dev.toma.configuration:configuration-${project.minecraft_version}:${project.configuration_version}-fabric"
+
+    // https://github.com/fzzyhmstrs/fconfig/
+    modImplementation("me.fzzyhmstrs:fzzy_config:$fzzy_config_version")
 }
 
 processResources {

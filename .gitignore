@@ -38,3 +38,9 @@ hs_err_*.log
 replay_*.log
 *.hprof
 *.jfr
+
+.envrc
+.direnv
+flake.nix
+flake.lock
+.factorypath

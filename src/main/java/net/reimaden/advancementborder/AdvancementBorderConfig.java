@@ -1,71 +1,128 @@
 package net.reimaden.advancementborder;
 
-import dev.toma.configuration.config.Config;
-import dev.toma.configuration.config.Configurable;
-import org.jetbrains.annotations.NotNull;
+import java.awt.Color;
+import java.util.HashSet;
+import java.util.Set;
 
-@Config(id = AdvancementBorder.MOD_ID)
-public final class AdvancementBorderConfig {
-    @Configurable
-    @Configurable.Comment(value = "How much the world border should expand with each task advancement", localize = true)
-    @Configurable.DecimalRange(min = 0.0, max = 1000.0)
-    public double increaseAmountTask = 2.0;
+import me.fzzyhmstrs.fzzy_config.annotations.Comment;
+import me.fzzyhmstrs.fzzy_config.annotations.Translation;
+import me.fzzyhmstrs.fzzy_config.annotations.Version;
+import me.fzzyhmstrs.fzzy_config.api.FileType;
+import me.fzzyhmstrs.fzzy_config.api.SaveType;
+import me.fzzyhmstrs.fzzy_config.config.Config;
+import me.fzzyhmstrs.fzzy_config.util.EnumTranslatable;
+import me.fzzyhmstrs.fzzy_config.util.Walkable;
+import me.fzzyhmstrs.fzzy_config.validation.collection.ValidatedIdentifierMap;
+import me.fzzyhmstrs.fzzy_config.validation.minecraft.ValidatedIdentifier;
+import me.fzzyhmstrs.fzzy_config.validation.misc.ValidatedAny;
+import me.fzzyhmstrs.fzzy_config.validation.misc.ValidatedColor;
+import net.minecraft.resources.Identifier;
 
-    @Configurable
-    @Configurable.Comment(value = "How much the world border should expand with each goal advancement", localize = true)
-    @Configurable.DecimalRange(min = 0.0, max = 1000.0)
-    public double increaseAmountGoal = 2.0;
+@Version(version = 0)
+public final class AdvancementBorderConfig extends Config {
+    private static final Identifier IDENTIFIER = Identifier.fromNamespaceAndPath(
+            AdvancementBorder.MOD_ID,
+            "server");
 
-    @Configurable
-    @Configurable.Comment(value = "How much the world border should expand with each challenge advancement", localize = true)
-    @Configurable.DecimalRange(min = 0.0, max = 1000.0)
-    public double increaseAmountChallenge = 2.0;
-
-    public enum NotificationStyle {
-        CHAT,
-        ACTION_BAR,
-        NONE
+    public AdvancementBorderConfig() {
+        super(IDENTIFIER);
     }
 
-    @Configurable
-    @Configurable.Comment(value = "Whether to send world border notifications to the chat, action bar, or not at all", localize = true)
-    public NotificationStyle notificationStyle = NotificationStyle.CHAT;
+    @Override
+    public FileType fileType() {
+        return FileType.JSON5;
+    }
 
-    @Configurable
-    @Configurable.Comment(value = "Whether to display the amount of blocks the world border expands", localize = true)
-    public boolean detailedNotifications = false;
+    @Override
+    public SaveType saveType() {
+        return SaveType.SEPARATE;
+    }
 
-    @Configurable
-    @Configurable.Comment(value = "Color of world border notifications in hexadecimal", localize = true)
-    @Configurable.Gui.ColorValue
-    @Configurable.StringPattern(value = "^#[A-Fa-f0-9]{6}$", errorDescriptor = "config.advancementborder.option.notificationColor.error")
-    public String notificationColor = "#55FFFF"; // Minecraft Aqua
+    @Comment("Configuration of how to respond to advancements")
+    public AdvancementsConfig advancements = new AdvancementsConfig();
 
-    @Configurable
-    @Configurable.Comment(value = "Whether each player contributes separately instead of using a global list of advancements", localize = true)
-    public boolean perPlayerAdvancements = false;
+    @Translation(prefix = AdvancementBorder.MOD_ID + ".config_type.advancements")
+    public static class AdvancementsConfig implements Walkable {
+        @Comment("Whether each player contributes separately instead of using a global list of advancements")
+        public boolean perPlayer = false;
 
-    @Configurable
-    @Configurable.Comment(value = {"A list of advancements that should expand the world border", "Leave empty to allow all advancements to expand the world border"}, localize = true)
-    @Configurable.StringPattern(value = "^[a-z0-9_\\-.]+:[a-z0-9_\\-./]+$", defaultValue = "minecraft:story/root", errorDescriptor = "config.advancementborder.option.advancementWhitelist.error")
-    @NotNull
-    public String[] advancementWhitelist = new String[0];
+        @Comment("Advancements that should not expand the world border")
+        public BlacklistConfig blacklist = new BlacklistConfig();
 
-    @Configurable
-    @Configurable.Comment(value = "Make the whitelist act as a blacklist, preventing the advancements in it from expanding the world border", localize = true)
-    public boolean invertList = false;
+        @Translation(prefix = AdvancementBorder.MOD_ID + ".config_type.blacklist")
+        public static class BlacklistConfig implements Walkable {
+            @Comment("Whether the blacklist should act as a whitelist, allowing only the advancements in it to expand the world border")
+            public boolean invert = false;
 
-    @Configurable
-    public WorldBorderSetup worldBorderSetup = new WorldBorderSetup();
+            @Comment("The advancements in the blacklist")
+            public Set<Identifier> advancements = new HashSet<>();
+        }
+    }
 
-    public static class WorldBorderSetup {
-        @Configurable(key = Configurable.LocalizationKey.FULL)
-        @Configurable.Comment(value = {"Let " + AdvancementBorder.MOD_NAME + " handle setting up the world border for new worlds", "This sets the size of the world border and centers it on the world spawn"}, localize = true)
-        public boolean automate = false;
+    @Comment("Expansion Notification Configuration")
+    public ExpansionNotificationConfig expansionNotification = new ExpansionNotificationConfig();
 
-        @Configurable(key = Configurable.LocalizationKey.FULL)
-        @Configurable.Comment(value = "The initial size of the world border", localize = true)
-        @Configurable.DecimalRange(min = 1.0, max = 59999968.0)
-        public double initialSize = 10.0;
+    public static enum NotificationLocation implements EnumTranslatable {
+        CHAT,
+        ACTION_BAR,
+        DISABLED,
+        ;
+
+        @Override
+        public String prefix() {
+            return AdvancementBorder.MOD_ID + ".enum.notification_location";
+        }
+    }
+
+    @Translation(prefix = AdvancementBorder.MOD_ID + ".config_type.expansion_notification")
+    public static class ExpansionNotificationConfig implements Walkable {
+        @Comment("Where to send notifications to")
+        public NotificationLocation location = NotificationLocation.CHAT;
+
+        @Comment("Whether to display the amount of blocks the world border expands in each notification")
+        public boolean showAmountOfBlocks = false;
+
+        @Comment("Text color of notifications")
+        public ValidatedColor textColor = new ValidatedColor(Color.decode("#55FFFF"), false);
+    }
+
+    @Comment("Per-Dimension Configuration")
+    public DimensionConfigs dimensions = new DimensionConfigs();
+
+    @Translation(prefix = AdvancementBorder.MOD_ID + ".config_type.dimensions")
+    public static class DimensionConfigs implements Walkable {
+        @Comment("The config to use if a dimension is not explicitly configured")
+        public DimensionConfig fallback = new DimensionConfig();
+
+        @Comment("Explicitly configured dimensions")
+        // For whatever reason this doesn't translate unless I make it explicit like this
+        public ValidatedIdentifierMap<DimensionConfig> configured = new ValidatedIdentifierMap.Builder<DimensionConfig>()
+                .keyHandler(new ValidatedIdentifier(Identifier.withDefaultNamespace("overworld")))
+                .valueHandler(new ValidatedAny<DimensionConfig>(new DimensionConfig()))
+                .build();
+
+        @Translation(prefix = AdvancementBorder.MOD_ID + ".config_type.dimension")
+        public static class DimensionConfig implements Walkable {
+            @Comment("How much to increase the world border in this dimension")
+            public IncreaseAmountConfig increaseAmount = new IncreaseAmountConfig();
+
+            public static DimensionConfig getForDimension(Identifier identifier) {
+                return AdvancementBorder.config.dimensions.configured.getOrDefault(
+                        identifier,
+                        AdvancementBorder.config.dimensions.fallback);
+            }
+        }
+
+        @Translation(prefix = AdvancementBorder.MOD_ID + ".config_type.increase_amount")
+        public static class IncreaseAmountConfig implements Walkable {
+            @Comment("How much the world border should expand with each task advancement")
+            public double task = 2.0;
+
+            @Comment("How much the world border should expand with each goal advancement")
+            public double goal = 2.0;
+
+            @Comment("How much the world border should expand with each challenge advancement")
+            public double challenge = 2.0;
+        }
     }
 }
